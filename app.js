@@ -3,11 +3,12 @@ import { generate } from "https://esm.sh/openzeloku";
 const today = new Date().toISOString().slice(0, 10);
 document.getElementById("date-label").textContent = `Puzzle for ${today}`;
 
-// --- State (memory only, no localStorage) ---
+// State (memory only — no localStorage)
 let playerName = "";
 let timerInterval = null;
 let seconds = 0;
 let timerStarted = false;
+let gridBuilt = false;
 
 const startScreen = document.getElementById("start-screen");
 const gameScreen = document.getElementById("game-screen");
@@ -18,24 +19,41 @@ const timerEl = document.getElementById("timer");
 const gridEl = document.getElementById("grid");
 const messageEl = document.getElementById("message");
 
+// Generate deterministic puzzle for today
 const puzzle = generate({ size: 6, difficulty: "hard", seed: today });
 const grid = puzzle.grid;
 const solution = puzzle.solution;
 
 const inputs = [];
 
-// --- Start flow ---
-startBtn.addEventListener("click", () => {
+// --- Start game ---
+function startGame() {
   const name = nameInput.value.trim();
   if (!name) {
     nameInput.focus();
     return;
   }
+
   playerName = name;
   playerNameEl.textContent = playerName;
+
+  // Hide start screen, show game screen
   startScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
-  buildGrid();
+
+  if (!gridBuilt) {
+    buildGrid();
+    gridBuilt = true;
+  }
+}
+
+startBtn.addEventListener("click", startGame);
+
+// Allow pressing Enter in the name input
+nameInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    startGame();
+  }
 });
 
 // --- Timer ---
@@ -44,15 +62,19 @@ function startTimer() {
   timerStarted = true;
   timerInterval = setInterval(() => {
     seconds++;
-    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const s = String(seconds % 60).padStart(2, "0");
-    timerEl.textContent = `${m}:${s}`;
+    updateTimerDisplay();
   }, 1000);
 }
 
 function stopTimer() {
   clearInterval(timerInterval);
   timerInterval = null;
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const s = String(seconds % 60).padStart(2, "0");
+  timerEl.textContent = `${m}:${s}`;
 }
 
 // --- Grid ---
@@ -63,6 +85,7 @@ function buildGrid() {
     cell.maxLength = 1;
     cell.classList.add("cell");
     cell.dataset.index = i;
+    cell.inputMode = "numeric";
 
     if (grid[i] !== 0) {
       cell.value = grid[i];
@@ -81,6 +104,7 @@ function buildGrid() {
         if (val && Number(val) !== solution[i]) {
           e.target.classList.add("wrong");
         }
+
         checkComplete();
       });
     }
@@ -110,7 +134,10 @@ function checkComplete() {
     const s = String(seconds % 60).padStart(2, "0");
     messageEl.textContent = `🎉 ${playerName}, done in ${m}:${s}! Screenshot this and share it with friends.`;
     messageEl.classList.add("success");
-    inputs.forEach(inp => { inp.readOnly = true; inp.tabIndex = -1; });
+    inputs.forEach((inp) => {
+      inp.readOnly = true;
+      inp.tabIndex = -1;
+    });
   } else {
     messageEl.textContent = "Some numbers are wrong.";
   }
