@@ -1,0 +1,26 @@
+#grid {
+  display: grid;
+  grid-template-columns: repeat(6, 50px);
+  gap: 2px;
+  margin: 20px auto;
+  width: fit-content;
+}
+
+.cell {
+  width: 50px;
+  height: 50px;
+  text-align: center;
+  font-size: 24px;
+  border: 1px solid #999;
+  box-sizing: border-box;
+}
+
+.cell.given {
+  background: #eee;
+  font-weight: bold;
+}
+
+/* 2×3 box thick borders */
+.cell:nth-child(6n+3) { border-right: 3px solid #333; }
+.cell:nth-child(n+13):nth-child(-n+18),
+.cell:nth-child(n+25):nth-child(-n+30) { border-bottom: 3px solid #333; }
