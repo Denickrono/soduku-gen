@@ -7,10 +7,22 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Daily 6×6 Sudoku</h1>
-  <p id="date-label"></p>
-  <div id="grid"></div>
-  <p id="message"></p>
+  <div id="start-screen">
+    <h1>Daily 6×6 Sudoku</h1>
+    <p id="date-label"></p>
+    <input type="text" id="name-input" placeholder="Enter your name" maxlength="20">
+    <button id="start-btn">Start</button>
+  </div>
+
+  <div id="game-screen" class="hidden">
+    <div id="top-bar">
+      <span id="player-name"></span>
+      <span id="timer">00:00</span>
+    </div>
+    <div id="grid"></div>
+    <p id="message"></p>
+  </div>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
