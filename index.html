@@ -7,13 +7,17 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Start Screen -->
   <div id="start-screen">
     <h1>Daily 6×6 Sudoku</h1>
     <p id="date-label"></p>
-    <input type="text" id="name-input" placeholder="Enter your name" maxlength="20">
-    <button id="start-btn">Start</button>
+    <div class="start-form">
+      <input type="text" id="name-input" placeholder="Enter your name" maxlength="20" autocomplete="off">
+      <button id="start-btn" type="button">Start</button>
+    </div>
   </div>
 
+  <!-- Game Screen -->
   <div id="game-screen" class="hidden">
     <div id="top-bar">
       <span id="player-name"></span>
