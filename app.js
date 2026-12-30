@@ -3,41 +3,91 @@ import { generate } from "https://esm.sh/openzeloku";
 const today = new Date().toISOString().slice(0, 10);
 document.getElementById("date-label").textContent = `Puzzle for ${today}`;
 
-// "hard" = fewer givens, still unique solution
+// --- State (memory only, no localStorage) ---
+let playerName = "";
+let timerInterval = null;
+let seconds = 0;
+let timerStarted = false;
+
+const startScreen = document.getElementById("start-screen");
+const gameScreen = document.getElementById("game-screen");
+const nameInput = document.getElementById("name-input");
+const startBtn = document.getElementById("start-btn");
+const playerNameEl = document.getElementById("player-name");
+const timerEl = document.getElementById("timer");
+const gridEl = document.getElementById("grid");
+const messageEl = document.getElementById("message");
+
 const puzzle = generate({ size: 6, difficulty: "hard", seed: today });
 const grid = puzzle.grid;
 const solution = puzzle.solution;
 
-const gridEl = document.getElementById("grid");
-const messageEl = document.getElementById("message");
 const inputs = [];
 
-for (let i = 0; i < 36; i++) {
-  const cell = document.createElement("input");
-  cell.type = "text";
-  cell.maxLength = 1;
-  cell.classList.add("cell");
-  cell.dataset.index = i;
-
-  if (grid[i] !== 0) {
-    cell.value = grid[i];
-    cell.readOnly = true;
-    cell.classList.add("given"); // still locked, but visually identical to empty
-    cell.tabIndex = -1;
-  } else {
-    cell.addEventListener("input", (e) => {
-      const val = e.target.value.replace(/[^1-6]/g, "");
-      e.target.value = val;
-      e.target.classList.remove("wrong");
-      if (val && Number(val) !== solution[i]) {
-        e.target.classList.add("wrong");
-      }
-      checkComplete();
-    });
+// --- Start flow ---
+startBtn.addEventListener("click", () => {
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.focus();
+    return;
   }
+  playerName = name;
+  playerNameEl.textContent = playerName;
+  startScreen.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+  buildGrid();
+});
 
-  gridEl.appendChild(cell);
-  inputs.push(cell);
+// --- Timer ---
+function startTimer() {
+  if (timerStarted) return;
+  timerStarted = true;
+  timerInterval = setInterval(() => {
+    seconds++;
+    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const s = String(seconds % 60).padStart(2, "0");
+    timerEl.textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+// --- Grid ---
+function buildGrid() {
+  for (let i = 0; i < 36; i++) {
+    const cell = document.createElement("input");
+    cell.type = "text";
+    cell.maxLength = 1;
+    cell.classList.add("cell");
+    cell.dataset.index = i;
+
+    if (grid[i] !== 0) {
+      cell.value = grid[i];
+      cell.readOnly = true;
+      cell.classList.add("given");
+      cell.tabIndex = -1;
+    } else {
+      cell.addEventListener("input", (e) => {
+        // Start timer on first user input
+        startTimer();
+
+        const val = e.target.value.replace(/[^1-6]/g, "");
+        e.target.value = val;
+        e.target.classList.remove("wrong");
+
+        if (val && Number(val) !== solution[i]) {
+          e.target.classList.add("wrong");
+        }
+        checkComplete();
+      });
+    }
+
+    gridEl.appendChild(cell);
+    inputs.push(cell);
+  }
 }
 
 function checkComplete() {
@@ -55,7 +105,10 @@ function checkComplete() {
   const correct = inputs.every((inp, i) => Number(inp.value) === solution[i]);
 
   if (correct) {
-    messageEl.textContent = "🎉 Completed! Come back tomorrow.";
+    stopTimer();
+    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const s = String(seconds % 60).padStart(2, "0");
+    messageEl.textContent = `🎉 ${playerName}, done in ${m}:${s}! Screenshot this and share it with friends.`;
     messageEl.classList.add("success");
     inputs.forEach(inp => { inp.readOnly = true; inp.tabIndex = -1; });
   } else {
