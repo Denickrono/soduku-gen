@@ -23,8 +23,6 @@ const playerNameEl = document.getElementById("player-name");
 const timerEl = document.getElementById("timer");
 const gridEl = document.getElementById("grid");
 const messageEl = document.getElementById("message");
-const leaderboardSection = document.getElementById("leaderboard-section");
-const leaderboardList = document.getElementById("leaderboard-list");
 
 // Generate deterministic puzzle for today
 const puzzle = generate({ size: 6, difficulty: "hard", seed: today });
@@ -51,8 +49,6 @@ function startGame() {
     buildGrid();
     gridBuilt = true;
   }
-
-  loadLeaderboard();
 }
 
 startBtn.addEventListener("click", startGame);
@@ -132,57 +128,10 @@ async function submitScore(name, time) {
       console.error('Supabase insert error:', error.message);
     } else {
       console.log('Score saved successfully');
-      loadLeaderboard();
     }
   } catch (err) {
     console.error('Score submit failed:', err);
   }
-}
-
-// --- Supabase: Load Leaderboard ---
-async function loadLeaderboard() {
-  try {
-    const { data, error } = await supabase
-      .from('scores')
-      .select('player, time_seconds')
-      .eq('puzzle_date', today)
-      .order('time_seconds', { ascending: true })
-      .limit(10);
-
-    if (error) {
-      console.error('Leaderboard load error:', error.message);
-      return;
-    }
-
-    if (!data || data.length === 0) {
-      leaderboardSection.classList.add("hidden");
-      return;
-    }
-
-    leaderboardSection.classList.remove("hidden");
-    leaderboardList.innerHTML = "";
-
-    data.forEach((row) => {
-      const li = document.createElement("li");
-      const m = String(Math.floor(row.time_seconds / 60)).padStart(2, "0");
-      const s = String(row.time_seconds % 60).padStart(2, "0");
-      li.innerHTML = `${escapeHtml(row.player)} <span class="time">${m}:${s}</span>`;
-      leaderboardList.appendChild(li);
-    });
-  } catch (err) {
-    console.error('Leaderboard fetch failed:', err);
-  }
-}
-
-// Simple XSS protection for player names
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]));
 }
 
 // --- Completion Check ---
